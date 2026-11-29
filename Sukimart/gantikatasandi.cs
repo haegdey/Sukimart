@@ -29,8 +29,16 @@ namespace Sukimart
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
-        public static bool ValidasiDanSimpan(string sandiLama, string sandiBaru, string konfirmasiSandi, out string pesan)
+        private static bool ValidasiInput(
+            string sandiLama,
+            string sandiBaru,
+            string konfirmasiSandi,
+            out List<Pengguna>? daftarPengguna,
+            out Pengguna? akun,
+            out string pesan)
         {
+            daftarPengguna = null;
+            akun = null;
             pesan = "";
 
             // 1. Pastikan semua kolom sudah diisi
@@ -60,7 +68,6 @@ namespace Sukimart
 
             // 2. Periksa kesesuaian kata sandi lama dengan akun yang sedang login
             string username = Navigasi.PenggunaAktif;
-            List<Pengguna> daftarPengguna;
             try
             {
                 daftarPengguna = PenyimpananData.BacaPengguna();
@@ -71,7 +78,7 @@ namespace Sukimart
                 return false;
             }
 
-            Pengguna? akun = daftarPengguna.FirstOrDefault(p => string.Equals(p.NamaPengguna, username, StringComparison.OrdinalIgnoreCase));
+            akun = daftarPengguna.FirstOrDefault(p => string.Equals(p.NamaPengguna, username, StringComparison.OrdinalIgnoreCase));
             if (akun == null)
             {
                 pesan = "Akun pengguna tidak ditemukan.";
@@ -97,6 +104,13 @@ namespace Sukimart
                 pesan = "Konfirmasi kata sandi baru tidak cocok.";
                 return false;
             }
+
+            return true;
+        }
+
+        private static bool SimpanSandiBaru(List<Pengguna> daftarPengguna, Pengguna akun, string sandiBaru, out string pesan)
+        {
+            pesan = "";
 
             // 5. Jika semua validasi berhasil, simpan kata sandi baru
             KeamananSandi.IsiSandi(akun, sandiBaru);
@@ -126,14 +140,23 @@ namespace Sukimart
             return true;
         }
 
+        public static bool ValidasiDanSimpan(string sandiLama, string sandiBaru, string konfirmasiSandi, out string pesan)
+        {
+            if (!ValidasiInput(sandiLama, sandiBaru, konfirmasiSandi, out List<Pengguna>? daftarPengguna, out Pengguna? akun, out pesan))
+            {
+                return false;
+            }
+
+            return SimpanSandiBaru(daftarPengguna!, akun!, sandiBaru, out pesan);
+        }
+
         private void BtnSimpan_Click(object? sender, EventArgs e)
         {
             string sandiLama = txtSandiLama.Text;
             string sandiBaru = txtSandiBaru.Text;
             string konfirmasiSandi = txtKonfirmasiSandi.Text;
 
-            bool berhasil = ValidasiDanSimpan(sandiLama, sandiBaru, konfirmasiSandi, out string pesan);
-            if (!berhasil)
+            if (!ValidasiInput(sandiLama, sandiBaru, konfirmasiSandi, out List<Pengguna>? daftarPengguna, out Pengguna? akun, out string pesan))
             {
                 MessageBox.Show(pesan, "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 if (pesan.Contains("lama"))
@@ -151,6 +174,23 @@ namespace Sukimart
                     txtSandiBaru.SelectAll();
                     txtSandiBaru.Focus();
                 }
+                return;
+            }
+
+            DialogResult konfirmasi = MessageBox.Show(
+                "Apakah Anda yakin ingin mengganti kata sandi?",
+                "Konfirmasi Ubah Kata Sandi",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+            if (konfirmasi != DialogResult.Yes)
+            {
+                return;
+            }
+
+            if (!SimpanSandiBaru(daftarPengguna!, akun!, sandiBaru, out pesan))
+            {
+                MessageBox.Show(pesan, "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 

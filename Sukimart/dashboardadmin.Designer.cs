@@ -52,28 +52,28 @@ namespace Sukimart
             nightControlBox1 = new ReaLTaiizor.Controls.NightControlBox();
             lblJudul = new Label();
             lblTanggal = new Label();
-            pnlTerjual = new Panel();
+            pnlTerjual = new PanelKartu();
             lblPenjualan = new Label();
             lblNilaiPenjualan = new Label();
-            pnlLaba = new Panel();
+            pnlLaba = new PanelKartu();
             lblLaba = new Label();
             lblNilaiLaba = new Label();
-            pnlTransaksi = new Panel();
+            pnlTransaksi = new PanelKartu();
             lblTransaksiHariIni = new Label();
             lblNilaiTransaksi = new Label();
-            pnlStok = new Panel();
+            pnlStok = new PanelKartu();
             lblStok = new Label();
             lblNilaiStok = new Label();
-            pnlGrafik = new Panel();
+            pnlGrafik = new PanelKartu();
             lblJudulGrafik = new Label();
             lblSubGrafik = new Label();
             pnlCanvasGrafik = new Panel();
-            pnlPeringatan = new Panel();
+            pnlPeringatan = new PanelKartu();
             lblPeringatan = new Label();
             btnLihatInventaris = new Button();
             flpPeringatan = new FlowLayoutPanel();
             lblPeringatanKosong = new Label();
-            pnlTransaksiTerbaru = new Panel();
+            pnlTransaksiTerbaru = new PanelKartu();
             lblTransaksiTerbaru = new Label();
             btnLihatSemuaTransaksi = new Button();
             dataGridView1 = new DataGridView();
@@ -81,7 +81,7 @@ namespace Sukimart
             colTanggal = new DataGridViewTextBoxColumn();
             colKasir = new DataGridViewTextBoxColumn();
             colTotal = new DataGridViewTextBoxColumn();
-            pnlOpname = new Panel();
+            pnlOpname = new PanelKartu();
             lblJudulOpname = new Label();
             btnLihatPengajuan = new Button();
             pnlOpnameMenunggu = new Panel();
@@ -93,7 +93,7 @@ namespace Sukimart
             pnlOpnameDisetujui = new Panel();
             lblOpnameDisetujuiLabel = new Label();
             lblOpnameDisetujuiNilai = new Label();
-            pnlInfoInventaris = new Panel();
+            pnlInfoInventaris = new PanelKartu();
             lblJudulInfoInventaris = new Label();
             pnlInvHabis = new Panel();
             lblInvHabisLabel = new Label();
@@ -167,7 +167,7 @@ namespace Sukimart
             btnPengguna.FlatStyle = FlatStyle.Flat;
             btnPengguna.Font = new Font("Inter", 10F);
             btnPengguna.ForeColor = Color.FromArgb(31, 41, 55);
-            btnPengguna.Location = new Point(18, 533);
+            btnPengguna.Location = new Point(18, 597);
             btnPengguna.Margin = new Padding(3, 4, 3, 4);
             btnPengguna.Name = "btnPengguna";
             btnPengguna.Padding = new Padding(18, 0, 0, 0);
@@ -186,7 +186,7 @@ namespace Sukimart
             btnLogAktivitas.FlatStyle = FlatStyle.Flat;
             btnLogAktivitas.Font = new Font("Inter", 10F);
             btnLogAktivitas.ForeColor = Color.FromArgb(31, 41, 55);
-            btnLogAktivitas.Location = new Point(18, 597);
+            btnLogAktivitas.Location = new Point(18, 661);
             btnLogAktivitas.Margin = new Padding(3, 4, 3, 4);
             btnLogAktivitas.Name = "btnLogAktivitas";
             btnLogAktivitas.Padding = new Padding(18, 0, 0, 0);
@@ -271,7 +271,7 @@ namespace Sukimart
             btnLaporanInventaris.FlatStyle = FlatStyle.Flat;
             btnLaporanInventaris.Font = new Font("Inter", 10F);
             btnLaporanInventaris.ForeColor = Color.FromArgb(31, 41, 55);
-            btnLaporanInventaris.Location = new Point(18, 528);
+            btnLaporanInventaris.Location = new Point(18, 533);
             btnLaporanInventaris.Margin = new Padding(3, 4, 3, 4);
             btnLaporanInventaris.Name = "btnLaporanInventaris";
             btnLaporanInventaris.Padding = new Padding(18, 0, 0, 0);
@@ -487,7 +487,7 @@ namespace Sukimart
             lblTanggal.Name = "lblTanggal";
             lblTanggal.Size = new Size(80, 18);
             lblTanggal.TabIndex = 1;
-            lblTanggal.Text = "26/11/2026";
+            lblTanggal.Text = "26-11-2026";
             // 
             // pnlTerjual
             // 
@@ -697,11 +697,13 @@ namespace Sukimart
             btnLihatInventaris.FlatStyle = FlatStyle.Flat;
             btnLihatInventaris.Font = new Font("Inter", 8.5F, FontStyle.Bold);
             btnLihatInventaris.ForeColor = Color.FromArgb(30, 41, 59);
-            btnLihatInventaris.Location = new Point(296, 12);
+            btnLihatInventaris.Location = new Point(286, 12);
             btnLihatInventaris.Name = "btnLihatInventaris";
-            btnLihatInventaris.Size = new Size(128, 28);
+            btnLihatInventaris.Padding = new Padding(0);
+            btnLihatInventaris.Size = new Size(138, 28);
             btnLihatInventaris.TabIndex = 1;
             btnLihatInventaris.Text = "Laporan Inventaris";
+            btnLihatInventaris.TextAlign = ContentAlignment.MiddleCenter;
             btnLihatInventaris.UseVisualStyleBackColor = false;
             // 
             // flpPeringatan
@@ -759,11 +761,13 @@ namespace Sukimart
             btnLihatSemuaTransaksi.FlatStyle = FlatStyle.Flat;
             btnLihatSemuaTransaksi.Font = new Font("Inter", 8.5F, FontStyle.Bold);
             btnLihatSemuaTransaksi.ForeColor = Color.FromArgb(30, 41, 59);
-            btnLihatSemuaTransaksi.Location = new Point(524, 12);
+            btnLihatSemuaTransaksi.Location = new Point(516, 12);
             btnLihatSemuaTransaksi.Name = "btnLihatSemuaTransaksi";
-            btnLihatSemuaTransaksi.Size = new Size(100, 28);
+            btnLihatSemuaTransaksi.Padding = new Padding(0);
+            btnLihatSemuaTransaksi.Size = new Size(108, 28);
             btnLihatSemuaTransaksi.TabIndex = 1;
             btnLihatSemuaTransaksi.Text = "Lihat Semua";
+            btnLihatSemuaTransaksi.TextAlign = ContentAlignment.MiddleCenter;
             btnLihatSemuaTransaksi.UseVisualStyleBackColor = false;
             // 
             // dataGridView1
@@ -883,11 +887,13 @@ namespace Sukimart
             btnLihatPengajuan.FlatStyle = FlatStyle.Flat;
             btnLihatPengajuan.Font = new Font("Inter", 8.5F, FontStyle.Bold);
             btnLihatPengajuan.ForeColor = Color.FromArgb(31, 41, 55);
-            btnLihatPengajuan.Location = new Point(296, 12);
+            btnLihatPengajuan.Location = new Point(292, 12);
             btnLihatPengajuan.Name = "btnLihatPengajuan";
-            btnLihatPengajuan.Size = new Size(128, 28);
+            btnLihatPengajuan.Padding = new Padding(0);
+            btnLihatPengajuan.Size = new Size(132, 28);
             btnLihatPengajuan.TabIndex = 1;
             btnLihatPengajuan.Text = "Lihat Pengajuan";
+            btnLihatPengajuan.TextAlign = ContentAlignment.MiddleCenter;
             btnLihatPengajuan.UseVisualStyleBackColor = false;
             // 
             // pnlOpnameMenunggu
@@ -1000,7 +1006,7 @@ namespace Sukimart
             pnlInfoInventaris.Controls.Add(lblJudulInfoInventaris);
             pnlInfoInventaris.Location = new Point(704, 552);
             pnlInfoInventaris.Name = "pnlInfoInventaris";
-            pnlInfoInventaris.Size = new Size(444, 240);
+            pnlInfoInventaris.Size = new Size(444, 256);
             pnlInfoInventaris.TabIndex = 10;
             pnlInfoInventaris.Visible = false;
             // 
@@ -1247,16 +1253,16 @@ namespace Sukimart
         private Button btnKeluarBenar;
         private Panel pnlKanan;
         private Label lblTransaksiTerbaru;
-        private Panel pnlStok;
+        private PanelKartu pnlStok;
         private Label lblNilaiStok;
         private Label lblStok;
-        private Panel pnlTerjual;
+        private PanelKartu pnlTerjual;
         private Label lblPenjualan;
         private Label lblNilaiPenjualan;
-        private Panel pnlLaba;
+        private PanelKartu pnlLaba;
         private Label lblLaba;
         private Label lblNilaiLaba;
-        private Panel pnlTransaksi;
+        private PanelKartu pnlTransaksi;
         private Label lblNilaiTransaksi;
         private Label lblTransaksiHariIni;
         private DataGridView dataGridView1;
@@ -1274,18 +1280,18 @@ namespace Sukimart
         private Label lblAkunNama;
         private Label lblAkunRole;
         private Button btnGudang;
-        private Panel pnlGrafik;
+        private PanelKartu pnlGrafik;
         private Label lblJudulGrafik;
         private Label lblSubGrafik;
         private Panel pnlCanvasGrafik;
-        private Panel pnlPeringatan;
+        private PanelKartu pnlPeringatan;
         private Label lblPeringatan;
         private Button btnLihatInventaris;
         private FlowLayoutPanel flpPeringatan;
         private Label lblPeringatanKosong;
-        private Panel pnlTransaksiTerbaru;
+        private PanelKartu pnlTransaksiTerbaru;
         private Button btnLihatSemuaTransaksi;
-        private Panel pnlOpname;
+        private PanelKartu pnlOpname;
         private Label lblJudulOpname;
         private Button btnLihatPengajuan;
         private Panel pnlOpnameMenunggu;
@@ -1297,7 +1303,7 @@ namespace Sukimart
         private Panel pnlOpnameDisetujui;
         private Label lblOpnameDisetujuiLabel;
         private Label lblOpnameDisetujuiNilai;
-        private Panel pnlInfoInventaris;
+        private PanelKartu pnlInfoInventaris;
         private Label lblJudulInfoInventaris;
         private Panel pnlInvHabis;
         private Label lblInvHabisLabel;

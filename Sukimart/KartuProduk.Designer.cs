@@ -22,6 +22,7 @@ namespace Sukimart
             // 
             // lblNama
             // 
+            lblNama.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             lblNama.Font = new Font("Inter", 9.5F, FontStyle.Bold);
             lblNama.ForeColor = Color.FromArgb(31, 41, 55);
             lblNama.Location = new Point(10, 8);

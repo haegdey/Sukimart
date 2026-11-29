@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Sukimart
 {
     public partial class FormGudang : Form
@@ -26,6 +28,7 @@ namespace Sukimart
             MaximizeBox = true;
             SiapkanFormPergerakanStok();
             UIHelper.RatakanTengah(colStok, colMinStok);
+            UIHelper.PasangBadgeStatusStok(gridGudang, colStatus);
             gridGudang.AllowUserToResizeRows = false;
             cmbJenisStok.SelectedIndex = 0;
 
@@ -327,7 +330,7 @@ namespace Sukimart
 
                 int rowIndex = gridSesiOpname.Rows.Add(
                     s.Id,
-                    s.TanggalDibuat.ToString("dd/MM/yyyy HH:mm"),
+                    s.TanggalDibuat.ToString("dd-MM-yyyy HH:mm:ss", CultureInfo.InvariantCulture),
                     s.DibuatOleh,
                     totalProduk,
                     (totalSelisih > 0 ? "+" : "") + totalSelisih,
@@ -378,12 +381,12 @@ namespace Sukimart
             {
                 int totalProduk = s.Items.Count;
                 int totalSelisih = s.Items.Sum(i => i.Selisih);
-                string waktuSelesaiStr = s.TanggalSelesai.HasValue ? s.TanggalSelesai.Value.ToString("dd/MM/yyyy HH:mm") : "-";
+                string waktuSelesaiStr = s.TanggalSelesai.HasValue ? s.TanggalSelesai.Value.ToString("dd-MM-yyyy HH:mm:ss", CultureInfo.InvariantCulture) : "-";
                 string penyetujuStr = s.Status == "Disetujui" ? (s.DisetujuiOleh ?? "-") : (s.DibatalkanOleh ?? "-");
 
                 int rowIndex = gridRiwayatOpname.Rows.Add(
                     s.Id,
-                    s.TanggalDibuat.ToString("dd/MM/yyyy HH:mm"),
+                    s.TanggalDibuat.ToString("dd-MM-yyyy HH:mm:ss", CultureInfo.InvariantCulture),
                     s.DibuatOleh,
                     penyetujuStr,
                     totalProduk,
@@ -472,8 +475,25 @@ namespace Sukimart
             }
         }
 
+        private void PerbaruiTampilanFilterStok()
+        {
+            AturGayaTombolFilterStok(btnFilterMenipis, hanyaMenipis);
+            AturGayaTombolFilterStok(btnSemuaStok, !hanyaMenipis);
+        }
+
+        private static void AturGayaTombolFilterStok(Button tombol, bool aktif)
+        {
+            tombol.BackColor = aktif ? UIHelper.WarnaKuning : UIHelper.WarnaPutih;
+            tombol.ForeColor = aktif ? UIHelper.WarnaTeksUtama : Color.FromArgb(75, 85, 99);
+            tombol.Font = FontInter.Buat(10F, aktif ? FontStyle.Bold : FontStyle.Regular);
+            tombol.FlatAppearance.BorderSize = aktif ? 0 : 1;
+            tombol.FlatAppearance.BorderColor = aktif ? UIHelper.WarnaKuning : Color.FromArgb(209, 213, 219);
+            tombol.FlatAppearance.MouseOverBackColor = aktif ? UIHelper.WarnaKuningHover : UIHelper.WarnaKuningLembut;
+        }
+
         private void FilterDaftarGudang()
         {
+            PerbaruiTampilanFilterStok();
             string keyword = txtCariGudang.Text.Trim().ToLower();
 
             var query = daftarBarang.Where(b => b.Aktif).AsEnumerable();

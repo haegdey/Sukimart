@@ -15,6 +15,12 @@ namespace Sukimart
 
         private readonly Transaksi transaksi;
         private readonly List<DetailTransaksi> rincian;
+        private readonly int tinggiGridAwal;
+        private readonly int tinggiPanelStrukAwal;
+        private readonly int tinggiFormAwal;
+        private readonly int posisiBtnTutupAwal;
+        private readonly int posisiBtnCetakAwal;
+        private readonly (Control Kontrol, int TopAwal)[] kontrolBawahGrid;
 
         public FormStruk(Transaksi transaksi, List<DetailTransaksi> rincian, bool transaksiBaru = true)
         {
@@ -22,6 +28,24 @@ namespace Sukimart
             this.rincian = rincian;
             InitializeComponent();
             UIHelper.InisialisasiForm(this);
+
+            tinggiGridAwal = gridRincian.Height;
+            tinggiPanelStrukAwal = pnlStruk.Height;
+            tinggiFormAwal = ClientSize.Height;
+            posisiBtnTutupAwal = btnTutup.Top;
+            posisiBtnCetakAwal = btnCetak.Top;
+            kontrolBawahGrid = new (Control, int)[]
+            {
+                (garis3, garis3.Top),
+                (lblTotalJudul, lblTotalJudul.Top),
+                (lblTotal, lblTotal.Top),
+                (lblTunaiJudul, lblTunaiJudul.Top),
+                (lblTunai, lblTunai.Top),
+                (lblKembalianJudul, lblKembalianJudul.Top),
+                (lblKembalian, lblKembalian.Top),
+                (garis4, garis4.Top),
+                (lblTerimaKasih, lblTerimaKasih.Top)
+            };
 
             if (!transaksiBaru)
             {
@@ -38,6 +62,7 @@ namespace Sukimart
             gridRincian.SelectionChanged += (s, e) => gridRincian.ClearSelection();
             Shown += (s, e) =>
             {
+                SesuaikanTinggiForm();
                 gridRincian.ClearSelection();
                 btnTutup.Focus();
             };
@@ -48,7 +73,7 @@ namespace Sukimart
         private void IsiStruk()
         {
             lblFaktur.Text = transaksi.Id;
-            lblTanggal.Text = transaksi.Tanggal.ToString("dd/MM/yyyy HH:mm", BudayaIndonesia);
+            lblTanggal.Text = transaksi.Tanggal.ToString("dd-MM-yyyy HH:mm:ss", CultureInfo.InvariantCulture);
             lblKasir.Text = transaksi.Kasir;
             lblTotal.Text = "Rp " + transaksi.Total.ToString("N0", BudayaIndonesia);
             lblTunai.Text = "Rp " + transaksi.Bayar.ToString("N0", BudayaIndonesia);
@@ -60,6 +85,55 @@ namespace Sukimart
                 Barang = item.NamaBarang + Environment.NewLine + $"{item.Jumlah} x Rp {item.HargaSatuan.ToString("N0", BudayaIndonesia)}",
                 Subtotal = "Rp " + item.Subtotal.ToString("N0", BudayaIndonesia)
             }).ToList();
+
+            SesuaikanTinggiForm();
+        }
+
+        private void SesuaikanTinggiForm()
+        {
+            if (gridRincian.Rows.Count > 0)
+            {
+                gridRincian.AutoResizeRows(DataGridViewAutoSizeRowsMode.AllCells);
+            }
+
+            int tinggiHeader = gridRincian.ColumnHeadersVisible ? gridRincian.ColumnHeadersHeight : 0;
+            int tinggiBaris = 0;
+            foreach (DataGridViewRow baris in gridRincian.Rows)
+            {
+                if (baris.Visible)
+                {
+                    tinggiBaris += baris.Height;
+                }
+            }
+
+            int tinggiIdealGrid = Math.Max(tinggiHeader + 24, tinggiHeader + tinggiBaris + 2);
+
+            Rectangle areaKerja = Screen.FromControl(Owner ?? (Control)this).WorkingArea;
+            int tinggiNonGrid = tinggiFormAwal - tinggiGridAwal;
+            int tinggiMaksForm = Math.Max(tinggiNonGrid + tinggiHeader + 40, areaKerja.Height - 32);
+            int tinggiMaksGrid = tinggiMaksForm - tinggiNonGrid;
+
+            bool perluScroll = tinggiIdealGrid > tinggiMaksGrid;
+            int tinggiGridBaru = perluScroll ? tinggiMaksGrid : tinggiIdealGrid;
+
+            gridRincian.ScrollBars = perluScroll ? ScrollBars.Vertical : ScrollBars.None;
+
+            int delta = tinggiGridBaru - tinggiGridAwal;
+            gridRincian.Height = tinggiGridBaru;
+
+            foreach (var (kontrol, topAwal) in kontrolBawahGrid)
+            {
+                kontrol.Top = topAwal + delta;
+            }
+
+            pnlStruk.Height = tinggiPanelStrukAwal + delta;
+            btnTutup.Top = posisiBtnTutupAwal + delta;
+            btnCetak.Top = posisiBtnCetakAwal + delta;
+            ClientSize = new Size(ClientSize.Width, tinggiFormAwal + delta);
+
+            Left = areaKerja.Left + Math.Max(0, (areaKerja.Width - Width) / 2);
+            Top = areaKerja.Top + Math.Max(0, (areaKerja.Height - Height) / 2);
+            Invalidate();
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -180,7 +254,7 @@ namespace Sukimart
             Garis();
 
             Baris("No. Faktur", transaksi.Id, fontKecil, redup);
-            Baris("Tanggal", transaksi.Tanggal.ToString("dd/MM/yyyy HH:mm", BudayaIndonesia), fontKecil, redup);
+            Baris("Tanggal", transaksi.Tanggal.ToString("dd-MM-yyyy HH:mm:ss", CultureInfo.InvariantCulture), fontKecil, redup);
             Baris("Kasir", transaksi.Kasir, fontKecil, redup, 0);
             Garis();
 

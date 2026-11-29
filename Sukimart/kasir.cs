@@ -10,9 +10,14 @@ namespace Sukimart
         private readonly List<ItemKeranjang> keranjang = new List<ItemKeranjang>();
         private bool bayarDiisiManual;
         private bool bayarDiaturOtomatis;
+        private bool sedangMemprosesBayar;
         private Barang? barangTerpilih;
         private readonly List<Button> daftarTombolKategori = new List<Button>();
         private string kategoriTerpilih = "Semua";
+        private readonly int tinggiCheckoutAwal;
+        private readonly int yProsesBayarAwal;
+        private readonly int yBatalKeranjangAwal;
+        private readonly (Label Tombol, Label Keterangan, int TopAwal)[] barisPintasan;
 
         public FormKasir() : this(Navigasi.PeranAktif)
         {
@@ -23,9 +28,23 @@ namespace Sukimart
             this.peran = string.IsNullOrEmpty(peran) ? Navigasi.PeranAktif : peran;
             InitializeComponent();
             UIHelper.InisialisasiForm(this);
+            tinggiCheckoutAwal = pnlCheckout.ClientSize.Height;
+            yProsesBayarAwal = btnProsesBayar.Top;
+            yBatalKeranjangAwal = btnBatalKeranjang.Top;
+            barisPintasan = new (Label, Label, int)[]
+            {
+                (lblPintasanTombol1, lblPintasanKet1, lblPintasanTombol1.Top),
+                (lblPintasanTombol2, lblPintasanKet2, lblPintasanTombol2.Top),
+                (lblPintasanTombol3, lblPintasanKet3, lblPintasanTombol3.Top),
+                (lblPintasanTombol4, lblPintasanKet4, lblPintasanTombol4.Top),
+                (lblPintasanTombol5, lblPintasanKet5, lblPintasanTombol5.Top),
+                (lblPintasanTombol6, lblPintasanKet6, lblPintasanTombol6.Top),
+                (lblPintasanTombol7, lblPintasanKet7, lblPintasanTombol7.Top),
+                (lblPintasanTombol8, lblPintasanKet8, lblPintasanTombol8.Top)
+            };
             MaximizeBox = true;
             AturGridKeranjang();
-            lblInfoKasir.Text = $"Kasir: {Navigasi.PenggunaAktif} · {DateTime.Now.ToString("dd/MM/yyyy", BudayaIndonesia)}";
+            lblInfoKasir.Text = $"Kasir: {Navigasi.PenggunaAktif} · {DateTime.Now.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}";
             SesuaikanPeran();
             PasangEventHandlers();
             MuatDataBarang();
@@ -103,7 +122,29 @@ namespace Sukimart
                     e.SuppressKeyPress = true;
                 }
             };
-            Shown += (s, e) => FokusPencarian();
+            Shown += (s, e) =>
+            {
+                SesuaikanSpacingPintasan();
+                FokusPencarian();
+                BeginInvoke(new Action(() =>
+                {
+                    flowProduk.PerformLayout();
+                    SesuaikanLebarKartuProduk();
+                }));
+            };
+            pnlCheckout.SizeChanged += (s, e) => SesuaikanSpacingPintasan();
+            VisibleChanged += (s, e) =>
+            {
+                if (Visible && IsHandleCreated)
+                {
+                    BeginInvoke(new Action(() =>
+                    {
+                        flowProduk.PerformLayout();
+                        SesuaikanLebarKartuProduk();
+                    }));
+                }
+            };
+            flowProduk.SizeChanged += (s, e) => SesuaikanLebarKartuProduk();
             btnUang10.Click += (s, e) => TambahUangDiterima(10000);
             btnUang20.Click += (s, e) => TambahUangDiterima(20000);
             btnUang50.Click += (s, e) => TambahUangDiterima(50000);
@@ -146,15 +187,6 @@ namespace Sukimart
             };
             nudBayar.Enter += (s, e) => nudBayar.Select(0, nudBayar.Text.Length);
             nudBayar.Click += (s, e) => nudBayar.Select(0, nudBayar.Text.Length);
-            nudBayar.KeyDown += (s, e) =>
-            {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    btnProsesBayar.PerformClick();
-                    e.Handled = true;
-                    e.SuppressKeyPress = true;
-                }
-            };
         }
 
         public void MuatDataBarang()
@@ -312,7 +344,81 @@ namespace Sukimart
                 }
             }
 
-            flowProduk.ResumeLayout();
+            flowProduk.ResumeLayout(true);
+            flowProduk.PerformLayout();
+            SesuaikanLebarKartuProduk();
+        }
+
+        private void SesuaikanSpacingPintasan()
+        {
+            if (barisPintasan == null || barisPintasan.Length == 0 || pnlCheckout.IsDisposed)
+            {
+                return;
+            }
+
+            int ruangEkstra = Math.Max(0, pnlCheckout.ClientSize.Height - tinggiCheckoutAwal);
+            int tambahPerBaris = Math.Min(10, ruangEkstra / 9);
+            int totalGeserTombol = Math.Min(ruangEkstra, tambahPerBaris * 8);
+
+            pnlCheckout.SuspendLayout();
+            try
+            {
+                for (int i = 0; i < barisPintasan.Length; i++)
+                {
+                    int y = barisPintasan[i].TopAwal + (i * tambahPerBaris);
+                    barisPintasan[i].Tombol.Top = y;
+                    barisPintasan[i].Keterangan.Top = y;
+                }
+
+                btnProsesBayar.Top = yProsesBayarAwal + totalGeserTombol;
+                btnBatalKeranjang.Top = yBatalKeranjangAwal + totalGeserTombol;
+            }
+            finally
+            {
+                pnlCheckout.ResumeLayout(true);
+            }
+        }
+
+        private void SesuaikanLebarKartuProduk()
+        {
+            if (flowProduk == null || flowProduk.IsDisposed || flowProduk.Controls.Count == 0)
+            {
+                return;
+            }
+
+            int lebarTersedia = flowProduk.ClientSize.Width;
+            if (lebarTersedia <= 40)
+            {
+                return;
+            }
+
+            const int jarakHorizontal = 10;
+            const int lebarMinimumKartu = 194;
+
+            if (flowProduk.Controls.Count == 1 && flowProduk.Controls[0] is Label lblKosong)
+            {
+                lblKosong.Width = Math.Max(200, lebarTersedia - jarakHorizontal);
+                return;
+            }
+
+            int jumlahKolom = Math.Max(1, (lebarTersedia - 2) / (lebarMinimumKartu + jarakHorizontal));
+            int lebarKartu = Math.Max(lebarMinimumKartu, (lebarTersedia - 2 - (jumlahKolom * jarakHorizontal)) / jumlahKolom);
+
+            flowProduk.SuspendLayout();
+            try
+            {
+                foreach (Control ctrl in flowProduk.Controls)
+                {
+                    if (ctrl is KartuProduk kartu && kartu.Width != lebarKartu)
+                    {
+                        kartu.Width = lebarKartu;
+                    }
+                }
+            }
+            finally
+            {
+                flowProduk.ResumeLayout(true);
+            }
         }
 
         private void PilihKartuProduk(Barang? barang)
@@ -414,54 +520,88 @@ namespace Sukimart
         {
             bool diPencarian = txtCariProduk.ContainsFocus;
             bool diBayar = nudBayar.ContainsFocus;
+            bool diJumlah = nudJumlah.ContainsFocus;
+            bool diKeranjang = gridKeranjang.ContainsFocus;
             bool pencarianKosong = txtCariProduk.Text.Trim().Length == 0;
 
             switch (tombol)
             {
-                case Keys.Enter when diPencarian:
-                    if (pencarianKosong)
+                case Keys.F1:
+                    FokusPencarian();
+                    return true;
+
+                case Keys.F2:
+                    FokusKeranjang();
+                    return true;
+
+                case Keys.F3:
+                    FokusJumlah();
+                    return true;
+
+                case Keys.Shift | Keys.Enter:
+                    if (diBayar)
                     {
-                        if (keranjang.Count > 0)
-                        {
-                            nudBayar.Focus();
-                            nudBayar.Select(0, nudBayar.Text.Length);
-                        }
+                        AturBayarOtomatis(NilaiBayarDiketik());
                     }
-                    else
+                    BtnProsesBayar_Click(btnProsesBayar, EventArgs.Empty);
+                    return true;
+
+                case Keys.Enter:
+                    if (diBayar)
                     {
-                        btnTambahKeranjang.PerformClick();
+                        return true;
                     }
-                    return true;
-
-                case Keys.Multiply when diPencarian:
-                    if (int.TryParse(txtCariProduk.Text.Trim(), out int jumlah) && jumlah > 0)
+                    if (ActiveControl is Button btnAktif && btnAktif != btnTambahKeranjang)
                     {
-                        nudJumlah.Value = Math.Min(jumlah, (int)nudJumlah.Maximum);
-                        txtCariProduk.Text = "";
+                        return false;
                     }
+                    btnTambahKeranjang.PerformClick();
                     return true;
 
-                case Keys.Add when !diBayar && !nudJumlah.ContainsFocus:
-                    UbahJumlahBarisTerpilih(1);
-                    return true;
+                case Keys.Add:
+                case Keys.Oemplus:
+                case Keys.Shift | Keys.Oemplus:
+                    if (!diBayar && !diJumlah && (!diPencarian || pencarianKosong))
+                    {
+                        UbahJumlahBarisTerpilih(1);
+                        return true;
+                    }
+                    return false;
 
-                case Keys.Subtract when !diBayar && !nudJumlah.ContainsFocus:
-                    UbahJumlahBarisTerpilih(-1);
-                    return true;
+                case Keys.Subtract:
+                case Keys.OemMinus:
+                    if (!diBayar && !diJumlah && (!diPencarian || pencarianKosong))
+                    {
+                        UbahJumlahBarisTerpilih(-1);
+                        return true;
+                    }
+                    return false;
 
-                case Keys.Up when diPencarian && pencarianKosong:
-                    PindahBaris(-1);
-                    return true;
+                case Keys.Up:
+                    if (diKeranjang || (diPencarian && pencarianKosong) || (!diBayar && !diJumlah && !diPencarian))
+                    {
+                        PindahBaris(-1);
+                        return true;
+                    }
+                    return false;
 
-                case Keys.Down when diPencarian && pencarianKosong:
-                    PindahBaris(1);
-                    return true;
+                case Keys.Down:
+                    if (diKeranjang || (diPencarian && pencarianKosong) || (!diBayar && !diJumlah && !diPencarian))
+                    {
+                        PindahBaris(1);
+                        return true;
+                    }
+                    return false;
 
-                case Keys.Delete when (diPencarian && pencarianKosong) || gridKeranjang.ContainsFocus:
-                    HapusBarisTerpilih();
-                    return true;
+                case Keys.Delete:
+                    if (diKeranjang || (diPencarian && pencarianKosong) || (!diBayar && !diJumlah && !diPencarian))
+                    {
+                        HapusBarisTerpilih();
+                        return true;
+                    }
+                    return false;
 
-                case Keys.Escape when diBayar || nudJumlah.ContainsFocus:
+                case Keys.Escape when diBayar || diJumlah || diKeranjang:
                     FokusPencarian();
                     return true;
 
@@ -478,6 +618,21 @@ namespace Sukimart
         {
             txtCariProduk.Focus();
             txtCariProduk.SelectAll();
+        }
+
+        private void FokusKeranjang()
+        {
+            gridKeranjang.Focus();
+            if (gridKeranjang.Rows.Count > 0 && gridKeranjang.CurrentRow == null)
+            {
+                gridKeranjang.CurrentCell = gridKeranjang.Rows[0].Cells[colNama.Index];
+            }
+        }
+
+        private void FokusJumlah()
+        {
+            nudJumlah.Focus();
+            nudJumlah.Select(0, nudJumlah.Text.Length);
         }
 
         private string? KodeBarisTerpilih()
@@ -738,113 +893,126 @@ namespace Sukimart
 
         private void BtnProsesBayar_Click(object? sender, EventArgs e)
         {
-            if (keranjang.Count == 0)
+            if (sedangMemprosesBayar)
             {
-                MessageBox.Show("Keranjang belanja masih kosong! Tambahkan produk terlebih dahulu.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            var produkTerkunci = keranjang
-                .Where(k => PenyimpananData.ApakahBarangTerkunciOpname(k.KodeBarang, out _))
-                .ToList();
-
-            if (produkTerkunci.Count > 0)
-            {
-                string daftarNama = string.Join("\n- ", produkTerkunci.Select(p => $"{p.NamaBarang} ({p.KodeBarang})"));
-                MessageBox.Show(
-                    $"Transaksi penjualan tidak dapat diproses karena produk berikut sedang dalam proses Stok Opname dan stoknya terkunci:\n- {daftarNama}\n\nSilakan hapus produk tersebut dari keranjang sebelum memproses transaksi.",
-                    "Transaksi Ditolak - Stok Terkunci Opname",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Stop);
-                return;
-            }
-
-            int total = keranjang.Sum(k => k.Subtotal);
-            int bayar = (int)nudBayar.Value;
-
-            if (bayar < total)
-            {
-                MessageBox.Show($"Uang pembayaran kurang! Total: Rp {total:N0}, Uang diterima: Rp {bayar:N0}", "Pembayaran Kurang", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            int kembalian = bayar - total;
-            string idTransaksi = "TRX-" + DateTime.Now.ToString("yyyyMMdd-HHmmssfff");
-
-            Transaksi trx = new Transaksi
-            {
-                Id = idTransaksi,
-                Tanggal = DateTime.Now,
-                Kasir = Navigasi.PenggunaAktif,
-                Total = total,
-                Bayar = bayar,
-                Kembalian = kembalian
-            };
-
-            List<DetailTransaksi> details = keranjang.Select(k => new DetailTransaksi
-            {
-                IdTransaksi = idTransaksi,
-                KodeBarang = k.KodeBarang,
-                NamaBarang = k.NamaBarang,
-                HargaBeli = k.HargaBeli,
-                HargaSatuan = k.Harga,
-                Jumlah = k.Jumlah,
-                Subtotal = k.Subtotal,
-                Tanggal = DateTime.Now
-            }).ToList();
-
+            sedangMemprosesBayar = true;
             try
             {
-                foreach (var item in keranjang)
+                if (keranjang.Count == 0)
                 {
-                    var brg = daftarBarang.FirstOrDefault(b => b.Kode == item.KodeBarang);
-                    if (brg != null)
-                    {
-                        int stokSebelum = brg.Stok;
-                        brg.Stok = Math.Max(0, brg.Stok - item.Jumlah);
-
-                        try
-                        {
-                            PenyimpananData.TambahRiwayatStok(new RiwayatStok
-                            {
-                                Tanggal = DateTime.Now,
-                                KodeBarang = brg.Kode,
-                                NamaBarang = brg.Nama,
-                                Jenis = "TERJUAL",
-                                Jumlah = item.Jumlah,
-                                StokSebelum = stokSebelum,
-                                StokSesudah = brg.Stok,
-                                Keterangan = $"Penjualan {idTransaksi}",
-                                Pengguna = Navigasi.PenggunaAktif
-                            });
-                        }
-                        catch { }
-                    }
+                    MessageBox.Show("Keranjang belanja masih kosong! Tambahkan produk terlebih dahulu.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
                 }
 
-                PenyimpananData.TambahTransaksi(trx, details);
-                PenyimpananData.SimpanBarang(daftarBarang);
-                PenyimpananData.CatatAktivitas(Navigasi.PenggunaAktif, "Transaksi", $"Transaksi kasir {idTransaksi} selesai: Total Rp {trx.Total:N0}, Bayar Rp {trx.Bayar:N0}, Kembalian Rp {trx.Kembalian:N0} ({details.Count} jenis barang).");
+                var produkTerkunci = keranjang
+                    .Where(k => PenyimpananData.ApakahBarangTerkunciOpname(k.KodeBarang, out _))
+                    .ToList();
+
+                if (produkTerkunci.Count > 0)
+                {
+                    string daftarNama = string.Join("\n- ", produkTerkunci.Select(p => $"{p.NamaBarang} ({p.KodeBarang})"));
+                    MessageBox.Show(
+                        $"Transaksi penjualan tidak dapat diproses karena produk berikut sedang dalam proses Stok Opname dan stoknya terkunci:\n- {daftarNama}\n\nSilakan hapus produk tersebut dari keranjang sebelum memproses transaksi.",
+                        "Transaksi Ditolak - Stok Terkunci Opname",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Stop);
+                    return;
+                }
+
+                int total = keranjang.Sum(k => k.Subtotal);
+                int bayar = (int)nudBayar.Value;
+
+                if (bayar < total)
+                {
+                    MessageBox.Show($"Uang pembayaran kurang! Total: Rp {total:N0}, Uang diterima: Rp {bayar:N0}", "Pembayaran Kurang", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                int kembalian = bayar - total;
+                string idTransaksi = "TRX-" + DateTime.Now.ToString("yyyyMMdd-HHmmssfff");
+
+                Transaksi trx = new Transaksi
+                {
+                    Id = idTransaksi,
+                    Tanggal = DateTime.Now,
+                    Kasir = Navigasi.PenggunaAktif,
+                    Total = total,
+                    Bayar = bayar,
+                    Kembalian = kembalian
+                };
+
+                List<DetailTransaksi> details = keranjang.Select(k => new DetailTransaksi
+                {
+                    IdTransaksi = idTransaksi,
+                    KodeBarang = k.KodeBarang,
+                    NamaBarang = k.NamaBarang,
+                    HargaBeli = k.HargaBeli,
+                    HargaSatuan = k.Harga,
+                    Jumlah = k.Jumlah,
+                    Subtotal = k.Subtotal,
+                    Tanggal = DateTime.Now
+                }).ToList();
 
                 try
                 {
-                    using FormStruk formStruk = new FormStruk(trx, details);
-                    formStruk.ShowDialog(this);
-                }
-                catch (Exception exStruk)
-                {
-                    MessageBox.Show("Transaksi sudah tersimpan, tetapi struk gagal ditampilkan: " + exStruk.Message, "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
+                    foreach (var item in keranjang)
+                    {
+                        var brg = daftarBarang.FirstOrDefault(b => b.Kode == item.KodeBarang);
+                        if (brg != null)
+                        {
+                            int stokSebelum = brg.Stok;
+                            brg.Stok = Math.Max(0, brg.Stok - item.Jumlah);
 
-                keranjang.Clear();
-                MuatDataBarang();
-                PerbaruiTampilanKeranjang();
-                FokusPencarian();
+                            try
+                            {
+                                PenyimpananData.TambahRiwayatStok(new RiwayatStok
+                                {
+                                    Tanggal = DateTime.Now,
+                                    KodeBarang = brg.Kode,
+                                    NamaBarang = brg.Nama,
+                                    Jenis = "TERJUAL",
+                                    Jumlah = item.Jumlah,
+                                    StokSebelum = stokSebelum,
+                                    StokSesudah = brg.Stok,
+                                    Keterangan = $"Penjualan {idTransaksi}",
+                                    Pengguna = Navigasi.PenggunaAktif
+                                });
+                            }
+                            catch { }
+                        }
+                    }
+
+                    PenyimpananData.TambahTransaksi(trx, details);
+                    PenyimpananData.SimpanBarang(daftarBarang);
+                    PenyimpananData.CatatAktivitas(Navigasi.PenggunaAktif, "Transaksi", $"Transaksi kasir {idTransaksi} selesai: Total Rp {trx.Total:N0}, Bayar Rp {trx.Bayar:N0}, Kembalian Rp {trx.Kembalian:N0} ({details.Count} jenis barang).");
+
+                    try
+                    {
+                        using FormStruk formStruk = new FormStruk(trx, details);
+                        formStruk.ShowDialog(this);
+                    }
+                    catch (Exception exStruk)
+                    {
+                        MessageBox.Show("Transaksi sudah tersimpan, tetapi struk gagal ditampilkan: " + exStruk.Message, "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+
+                    keranjang.Clear();
+                    MuatDataBarang();
+                    PerbaruiTampilanKeranjang();
+                    FokusPencarian();
+                }
+                catch (Exception ex)
+                {
+                    MuatDataBarang();
+                    MessageBox.Show("Gagal menyimpan transaksi ke JSON: " + ex.Message, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             }
-            catch (Exception ex)
+            finally
             {
-                MuatDataBarang();
-                MessageBox.Show("Gagal menyimpan transaksi ke JSON: " + ex.Message, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                sedangMemprosesBayar = false;
             }
         }
     }
