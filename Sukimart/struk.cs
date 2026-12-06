@@ -10,8 +10,10 @@ namespace Sukimart
         private static readonly Color WarnaTeks = Color.FromArgb(31, 41, 55);
         private static readonly Color WarnaTeksRedup = Color.FromArgb(107, 114, 128);
         private static readonly Color WarnaGaris = Color.FromArgb(209, 213, 219);
-        private const int LebarKertasCetak = 315;
-        private const int MarginCetak = 16;
+        private const int LebarKertasCetak = 228; // 58mm dalam satuan 1/100 inci
+        private const int MarginHorizontalCetak = 6; // ~1,5mm kanan & dasar kiri
+        private const int OffsetHorizontalCetak = 8; // ~2mm geser ke kanan
+        private const int MarginVertikalCetak = 10; // ~2,5mm atas & bawah
 
         private readonly Transaksi transaksi;
         private readonly List<DetailTransaksi> rincian;
@@ -153,11 +155,13 @@ namespace Sukimart
 
         private void CetakStruk()
         {
+            string tahap = "menyiapkan dokumen cetak";
             try
             {
                 using PrintDocument dokumen = new PrintDocument();
                 dokumen.DocumentName = "Struk " + transaksi.Id;
 
+                tahap = "menampilkan dialog printer";
                 using PrintDialog dialog = new PrintDialog();
                 dialog.Document = dokumen;
                 dialog.UseEXDialog = true;
@@ -166,26 +170,56 @@ namespace Sukimart
                     return;
                 }
 
-                int lebarIsi = LebarKertasCetak - MarginCetak * 2;
+                tahap = "mengukur tinggi halaman struk";
+                RectangleF areaCetak = dokumen.DefaultPageSettings.PrintableArea;
+                int lebarMaksCetak = LebarKertasCetak;
+                if (areaCetak.Width > 0 && areaCetak.Width < LebarKertasCetak)
+                {
+                    lebarMaksCetak = (int)Math.Floor(areaCetak.Width);
+                }
+                int marginKiriCetak = MarginHorizontalCetak + OffsetHorizontalCetak;
+                int lebarIsi = Math.Max(120, lebarMaksCetak - marginKiriCetak - MarginHorizontalCetak);
+
                 float tinggiIsi;
                 using (Graphics ukur = dokumen.PrinterSettings.CreateMeasurementGraphics())
                 {
                     tinggiIsi = GambarStruk(ukur, 0, 0, lebarIsi, true, true);
                 }
 
-                dokumen.DefaultPageSettings.PaperSize = new PaperSize("Struk 80mm", LebarKertasCetak, (int)Math.Ceiling(tinggiIsi) + MarginCetak * 2);
-                dokumen.DefaultPageSettings.Margins = new Margins(MarginCetak, MarginCetak, MarginCetak, MarginCetak);
+                tahap = "mengatur ukuran kertas dan mencetak halaman";
+                int tinggiKertas = (int)Math.Ceiling(tinggiIsi) + MarginVertikalCetak * 2;
+                dokumen.DefaultPageSettings.PaperSize = new PaperSize("Struk 58mm", LebarKertasCetak, tinggiKertas);
+                dokumen.DefaultPageSettings.Margins = new Margins(marginKiriCetak, MarginHorizontalCetak, MarginVertikalCetak, MarginVertikalCetak);
                 dokumen.PrintPage += (s, e) =>
                 {
-                    int lebar = Math.Min(lebarIsi, e.MarginBounds.Width);
-                    GambarStruk(e.Graphics!, e.MarginBounds.Left, e.MarginBounds.Top, lebar, true, false);
+                    float kiri = e.MarginBounds.Left;
+                    float lebarTersedia = e.MarginBounds.Width;
+                    if (e.PageSettings.PrintableArea.Width > 0)
+                    {
+                        kiri = Math.Max(kiri, e.PageSettings.PrintableArea.Left);
+                        float kanan = Math.Min(e.MarginBounds.Right, e.PageSettings.PrintableArea.Right);
+                        if (kanan > kiri)
+                        {
+                            lebarTersedia = kanan - kiri;
+                        }
+                    }
+
+                    float lebar = Math.Max(1, Math.Min(lebarIsi, lebarTersedia));
+                    GambarStruk(e.Graphics!, kiri, e.MarginBounds.Top, lebar, true, false);
                     e.HasMorePages = false;
                 };
                 dokumen.Print();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Gagal mencetak struk: " + ex.Message, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                string detailTambahan = ex.InnerException != null
+                    ? $"\nDetail: {ex.InnerException.Message}"
+                    : "";
+                MessageBox.Show(
+                    $"Gagal mencetak struk saat {tahap}.\n\nPenyebab ({ex.GetType().Name}): {ex.Message}{detailTambahan}",
+                    "Kesalahan",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
         }
 
@@ -195,16 +229,17 @@ namespace Sukimart
             Color redup = cetak ? Color.Black : WarnaTeksRedup;
             float y = atas;
 
-            using Font fontNamaToko = FontInter.Buat(14F, FontStyle.Bold);
-            using Font fontKecil = FontInter.Buat(9F);
-            using Font fontIsi = FontInter.Buat(10F);
-            using Font fontTotal = FontInter.Buat(12F, FontStyle.Bold);
+            // FontInter.Buat mengembalikan instance Font ter-cache milik FontInter; jangan di-dispose di sini.
+            Font fontNamaToko = FontInter.Buat(12F, FontStyle.Bold);
+            Font fontKecil = FontInter.Buat(7.5F);
+            Font fontIsi = FontInter.Buat(8.5F);
+            Font fontTotal = FontInter.Buat(10F, FontStyle.Bold);
 
             using StringFormat tengah = new StringFormat { Alignment = StringAlignment.Center };
             using StringFormat kanan = new StringFormat { Alignment = StringAlignment.Far };
             using StringFormat potong = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
 
-            void Tulis(string isi, Font font, Color warna, StringFormat format, float tambahan = 4)
+            void Tulis(string isi, Font font, Color warna, StringFormat format, float tambahan = 3)
             {
                 float tinggi = font.GetHeight(g);
                 if (!ukurSaja)
@@ -215,9 +250,9 @@ namespace Sukimart
                 y += tinggi + tambahan;
             }
 
-            void TulisBungkus(string isi, Font font, Color warna, float tambahan = 4)
+            void TulisBungkus(string isi, Font font, Color warna, float tambahan = 2)
             {
-                float tinggi = (float)Math.Ceiling(g.MeasureString(isi, font, (int)lebar).Height);
+                float tinggi = (float)Math.Ceiling(g.MeasureString(isi, font, new SizeF(Math.Max(1F, lebar), float.MaxValue)).Height);
                 if (!ukurSaja)
                 {
                     using SolidBrush kuas = new SolidBrush(warna);
@@ -226,28 +261,30 @@ namespace Sukimart
                 y += tinggi + tambahan;
             }
 
-            void Baris(string label, string nilai, Font font, Color warnaLabel, float tambahan = 4)
+            void Baris(string label, string nilai, Font font, Color warnaLabel, float tambahan = 3)
             {
                 float tinggi = font.GetHeight(g);
                 if (!ukurSaja)
                 {
+                    float lebarNilai = Math.Min(lebar * 0.6F, (float)Math.Ceiling(g.MeasureString(nilai, font).Width) + 2F);
+                    float lebarLabel = Math.Max(1F, lebar - lebarNilai - 4F);
                     using SolidBrush kuasLabel = new SolidBrush(warnaLabel);
                     using SolidBrush kuasNilai = new SolidBrush(teks);
-                    g.DrawString(label, font, kuasLabel, new RectangleF(kiri, y, lebar, tinggi), potong);
-                    g.DrawString(nilai, font, kuasNilai, new RectangleF(kiri, y, lebar, tinggi), kanan);
+                    g.DrawString(label, font, kuasLabel, new RectangleF(kiri, y, lebarLabel, tinggi), potong);
+                    g.DrawString(nilai, font, kuasNilai, new RectangleF(kiri + lebar - lebarNilai, y, lebarNilai, tinggi), kanan);
                 }
                 y += tinggi + tambahan;
             }
 
             void Garis()
             {
-                y += 6;
+                y += 4;
                 if (!ukurSaja)
                 {
                     using Pen pena = new Pen(cetak ? Color.Black : WarnaGaris) { DashStyle = DashStyle.Dash };
                     g.DrawLine(pena, kiri, y, kiri + lebar, y);
                 }
-                y += 10;
+                y += 8;
             }
 
             Tulis("SUKIMART", fontNamaToko, teks, tengah, 8);

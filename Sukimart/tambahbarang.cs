@@ -199,16 +199,23 @@ namespace Sukimart
                 return;
             }
 
-            if (hargaBeli < 0)
+            if (string.IsNullOrWhiteSpace(nudHargaBeli.Text) || hargaBeli <= 0)
             {
-                Peringatan("Harga beli tidak boleh bernilai negatif.", nudHargaBeli);
-                nudHargaBeli.Focus();
+                Peringatan("Harga beli wajib diisi dan harus lebih dari 0.", nudHargaBeli);
+                nudHargaBeli.Select(0, nudHargaBeli.Text.Length);
                 return;
             }
 
-            if (hargaJual <= 0)
+            if (string.IsNullOrWhiteSpace(nudHarga.Text) || hargaJual <= 0)
             {
                 Peringatan("Harga jual harus lebih dari 0.", nudHarga);
+                nudHarga.Select(0, nudHarga.Text.Length);
+                return;
+            }
+
+            if (hargaJual < hargaBeli)
+            {
+                Peringatan("Harga jual tidak boleh lebih kecil dari harga beli.", nudHarga);
                 nudHarga.Select(0, nudHarga.Text.Length);
                 return;
             }

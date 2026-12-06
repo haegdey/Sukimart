@@ -13,6 +13,17 @@ namespace Sukimart
         private List<ItemLabaProduk> daftarLabaSaatIni = new List<ItemLabaProduk>();
         private string kolomUrutLaba = "LabaKotor";
         private SortOrder urutanSortLaba = SortOrder.Descending;
+        private TemplatePeriode templateAktif = TemplatePeriode.Manual;
+        private bool tanggalManualBelumDiterapkan;
+        private bool sedangAturTanggalProgramatik;
+
+        private enum TemplatePeriode
+        {
+            Manual,
+            HariIni,
+            BulanIni,
+            SemuaWaktu
+        }
 
         public FormLaporan() : this("admin") { }
 
@@ -75,8 +86,20 @@ namespace Sukimart
             dtpSelesai.Format = DateTimePickerFormat.Custom;
             dtpSelesai.CustomFormat = "dd-MM-yyyy";
 
-            dtpMulai.Value = DateTime.Today.AddDays(-30);
-            dtpSelesai.Value = DateTime.Today;
+            sedangAturTanggalProgramatik = true;
+            try
+            {
+                dtpMulai.Value = DateTime.Today.AddDays(-30);
+                dtpSelesai.Value = DateTime.Today;
+            }
+            finally
+            {
+                sedangAturTanggalProgramatik = false;
+            }
+
+            templateAktif = TemplatePeriode.Manual;
+            tanggalManualBelumDiterapkan = false;
+            PerbaruiTampilanTombolFilter();
 
             btnLaporan.BackColor = Color.FromArgb(255, 196, 0);
             btnLaporan.ForeColor = Color.FromArgb(31, 41, 55);
@@ -131,6 +154,9 @@ namespace Sukimart
             lblSampai.Font = FontInter.Buat(9F);
             dtpMulai.Font = FontInter.Buat(9.5F);
             dtpSelesai.Font = FontInter.Buat(9.5F);
+            btnFilterHariIni.Font = FontInter.Buat(9.5F);
+            btnFilterBulanIni.Font = FontInter.Buat(9.5F);
+            btnFilterSemuaWaktu.Font = FontInter.Buat(9.5F);
             btnTerapkanTanggal.Font = FontInter.Buat(9.5F, FontStyle.Bold);
 
             lblTotalJudul.Font = FontInter.Buat(9.5F, FontStyle.Bold);
@@ -288,14 +314,42 @@ namespace Sukimart
             }
 
             // 3. Filter Tanggal (di bawah 2 Analytics Card pada mode Transaksi, atau di bawah 4 KPI Card pada mode Laba)
-            dtpMulai.Location = new Point(margin, yFilter + 2);
+            int xFilter = margin;
+            btnFilterHariIni.Location = new Point(xFilter, yFilter);
+            btnFilterHariIni.Size = new Size(90, 32);
+            xFilter += btnFilterHariIni.Width + 8;
+
+            btnFilterBulanIni.Location = new Point(xFilter, yFilter);
+            btnFilterBulanIni.Size = new Size(96, 32);
+            xFilter += btnFilterBulanIni.Width + 8;
+
+            btnFilterSemuaWaktu.Location = new Point(xFilter, yFilter);
+            btnFilterSemuaWaktu.Size = new Size(116, 32);
+            xFilter += btnFilterSemuaWaktu.Width + 12;
+
+            pnlPemisahFilter.Location = new Point(xFilter, yFilter + 5);
+            pnlPemisahFilter.Size = new Size(1, 22);
+            xFilter += pnlPemisahFilter.Width + 12;
+
+            dtpMulai.Location = new Point(xFilter, yFilter + 2);
             dtpMulai.Size = new Size(130, 27);
-            lblSampai.Location = new Point(margin + 138, yFilter + 7);
+            xFilter += dtpMulai.Width + 8;
+
+            lblSampai.Location = new Point(xFilter, yFilter + 7);
             lblSampai.Size = new Size(28, 20);
-            dtpSelesai.Location = new Point(margin + 172, yFilter + 2);
+            xFilter += lblSampai.Width + 6;
+
+            dtpSelesai.Location = new Point(xFilter, yFilter + 2);
             dtpSelesai.Size = new Size(130, 27);
-            btnTerapkanTanggal.Location = new Point(margin + 312, yFilter);
+            xFilter += dtpSelesai.Width + 10;
+
+            btnTerapkanTanggal.Location = new Point(xFilter, yFilter);
             btnTerapkanTanggal.Size = new Size(96, 32);
+
+            btnFilterHariIni.BringToFront();
+            btnFilterBulanIni.BringToFront();
+            btnFilterSemuaWaktu.BringToFront();
+            pnlPemisahFilter.BringToFront();
             dtpMulai.BringToFront();
             lblSampai.BringToFront();
             dtpSelesai.BringToFront();
@@ -384,11 +438,129 @@ namespace Sukimart
             btnKeluar.Click += (s, e) => Navigasi.KonfirmasiDanKeluar(this);
             btnSubTransaksi.Click += (s, e) => UbahSubJenisPenjualan("transaksi");
             btnSubLaba.Click += (s, e) => UbahSubJenisPenjualan("laba");
-            btnTerapkanTanggal.Click += (s, e) => TerapkanLaporan();
+            btnFilterHariIni.Click += (s, e) => TerapkanTemplatePeriode(TemplatePeriode.HariIni);
+            btnFilterBulanIni.Click += (s, e) => TerapkanTemplatePeriode(TemplatePeriode.BulanIni);
+            btnFilterSemuaWaktu.Click += (s, e) => TerapkanTemplatePeriode(TemplatePeriode.SemuaWaktu);
+            btnTerapkanTanggal.Click += (s, e) => TerapkanFilterManual();
+            dtpMulai.ValueChanged += DtpTanggal_ValueChanged;
+            dtpSelesai.ValueChanged += DtpTanggal_ValueChanged;
             gridLaba.ColumnHeaderMouseClick += GridLaba_ColumnHeaderMouseClick;
 
-            dtpMulai.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; TerapkanLaporan(); } };
-            dtpSelesai.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; TerapkanLaporan(); } };
+            dtpMulai.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; TerapkanFilterManual(); } };
+            dtpSelesai.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; TerapkanFilterManual(); } };
+        }
+
+        private void PerbaruiTampilanTombolFilter()
+        {
+            AturGayaTombolFilter(btnFilterHariIni, templateAktif == TemplatePeriode.HariIni);
+            AturGayaTombolFilter(btnFilterBulanIni, templateAktif == TemplatePeriode.BulanIni);
+            AturGayaTombolFilter(btnFilterSemuaWaktu, templateAktif == TemplatePeriode.SemuaWaktu);
+            AturGayaTombolFilter(btnTerapkanTanggal, tanggalManualBelumDiterapkan, teksTebalSaatNonaktif: true);
+        }
+
+        private static void AturGayaTombolFilter(Button tombol, bool aktif, bool teksTebalSaatNonaktif = false)
+        {
+            tombol.Cursor = Cursors.Hand;
+            tombol.FlatStyle = FlatStyle.Flat;
+            tombol.FlatAppearance.BorderColor = Color.FromArgb(209, 213, 219);
+            if (aktif)
+            {
+                tombol.BackColor = UIHelper.WarnaKuning;
+                tombol.ForeColor = UIHelper.WarnaTeksUtama;
+                tombol.FlatAppearance.BorderSize = 0;
+                tombol.FlatAppearance.MouseOverBackColor = UIHelper.WarnaKuningHover;
+                tombol.Font = FontInter.Buat(9.5F, FontStyle.Bold);
+            }
+            else
+            {
+                tombol.BackColor = UIHelper.WarnaPutih;
+                tombol.ForeColor = teksTebalSaatNonaktif ? Color.FromArgb(55, 65, 81) : Color.FromArgb(75, 85, 99);
+                tombol.FlatAppearance.BorderSize = 1;
+                tombol.FlatAppearance.MouseOverBackColor = UIHelper.WarnaKuningLembut;
+                tombol.Font = FontInter.Buat(9.5F, teksTebalSaatNonaktif ? FontStyle.Bold : FontStyle.Regular);
+            }
+        }
+
+        private void TerapkanTemplatePeriode(TemplatePeriode template)
+        {
+            DateTime hariIni = DateTime.Today;
+            DateTime mulai;
+            DateTime selesai;
+
+            if (template == TemplatePeriode.HariIni)
+            {
+                mulai = hariIni;
+                selesai = hariIni;
+            }
+            else if (template == TemplatePeriode.BulanIni)
+            {
+                mulai = new DateTime(hariIni.Year, hariIni.Month, 1);
+                selesai = new DateTime(hariIni.Year, hariIni.Month, DateTime.DaysInMonth(hariIni.Year, hariIni.Month));
+            }
+            else if (template == TemplatePeriode.SemuaWaktu)
+            {
+                try
+                {
+                    semuaTransaksi = PenyimpananData.BacaTransaksi();
+                }
+                catch
+                {
+                }
+
+                if (semuaTransaksi != null && semuaTransaksi.Count > 0)
+                {
+                    mulai = semuaTransaksi.Min(data => data.Tanggal).Date;
+                    selesai = semuaTransaksi.Max(data => data.Tanggal).Date;
+                }
+                else
+                {
+                    mulai = hariIni;
+                    selesai = hariIni;
+                }
+            }
+            else
+            {
+                return;
+            }
+
+            sedangAturTanggalProgramatik = true;
+            try
+            {
+                dtpMulai.Value = mulai;
+                dtpSelesai.Value = selesai;
+            }
+            finally
+            {
+                sedangAturTanggalProgramatik = false;
+            }
+
+            templateAktif = template;
+            tanggalManualBelumDiterapkan = false;
+            PerbaruiTampilanTombolFilter();
+            TerapkanLaporan();
+        }
+
+        private void DtpTanggal_ValueChanged(object? sender, EventArgs e)
+        {
+            if (sedangAturTanggalProgramatik) return;
+
+            templateAktif = TemplatePeriode.Manual;
+            tanggalManualBelumDiterapkan = true;
+            PerbaruiTampilanTombolFilter();
+        }
+
+        private void TerapkanFilterManual()
+        {
+            if (dtpMulai.Value.Date > dtpSelesai.Value.Date)
+            {
+                MessageBox.Show("Tanggal mulai tidak boleh lebih besar daripada tanggal akhir.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            templateAktif = TemplatePeriode.Manual;
+            tanggalManualBelumDiterapkan = false;
+            PerbaruiTampilanTombolFilter();
+            TerapkanLaporan();
         }
 
         public void MuatDataLaporan()
@@ -417,8 +589,14 @@ namespace Sukimart
         {
             if (dtpMulai.Value.Date > dtpSelesai.Value.Date)
             {
-                MessageBox.Show("Tanggal mulai tidak boleh setelah tanggal selesai.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Tanggal mulai tidak boleh lebih besar daripada tanggal akhir.", "Peringatan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
+            }
+
+            if (tanggalManualBelumDiterapkan)
+            {
+                tanggalManualBelumDiterapkan = false;
+                PerbaruiTampilanTombolFilter();
             }
 
             try

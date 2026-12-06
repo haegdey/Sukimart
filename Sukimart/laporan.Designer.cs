@@ -84,6 +84,10 @@ namespace Sukimart
             lblKasirJudul = new Label();
             btnSubTransaksi = new Button();
             btnSubLaba = new Button();
+            btnFilterHariIni = new Button();
+            btnFilterBulanIni = new Button();
+            btnFilterSemuaWaktu = new Button();
+            pnlPemisahFilter = new Panel();
             dtpMulai = new DateTimePicker();
             lblSampai = new Label();
             dtpSelesai = new DateTimePicker();
@@ -411,6 +415,10 @@ namespace Sukimart
             pnlKanan.Controls.Add(pnlCard2);
             pnlKanan.Controls.Add(pnlCard3);
             pnlKanan.Controls.Add(pnlCard4);
+            pnlKanan.Controls.Add(btnFilterHariIni);
+            pnlKanan.Controls.Add(btnFilterBulanIni);
+            pnlKanan.Controls.Add(btnFilterSemuaWaktu);
+            pnlKanan.Controls.Add(pnlPemisahFilter);
             pnlKanan.Controls.Add(dtpMulai);
             pnlKanan.Controls.Add(lblSampai);
             pnlKanan.Controls.Add(dtpSelesai);
@@ -728,26 +736,82 @@ namespace Sukimart
             btnSubLaba.Text = "Laba";
             btnSubLaba.UseVisualStyleBackColor = false;
             // 
+            // btnFilterHariIni
+            // 
+            btnFilterHariIni.BackColor = Color.White;
+            btnFilterHariIni.Cursor = Cursors.Hand;
+            btnFilterHariIni.FlatAppearance.BorderColor = Color.FromArgb(209, 213, 219);
+            btnFilterHariIni.FlatStyle = FlatStyle.Flat;
+            btnFilterHariIni.Font = new Font("Inter", 9.5F);
+            btnFilterHariIni.ForeColor = Color.FromArgb(75, 85, 99);
+            btnFilterHariIni.Location = new Point(35, 348);
+            btnFilterHariIni.Margin = new Padding(3, 2, 3, 2);
+            btnFilterHariIni.Name = "btnFilterHariIni";
+            btnFilterHariIni.Size = new Size(90, 32);
+            btnFilterHariIni.TabIndex = 15;
+            btnFilterHariIni.Text = "Hari Ini";
+            btnFilterHariIni.UseVisualStyleBackColor = false;
+            // 
+            // btnFilterBulanIni
+            // 
+            btnFilterBulanIni.BackColor = Color.White;
+            btnFilterBulanIni.Cursor = Cursors.Hand;
+            btnFilterBulanIni.FlatAppearance.BorderColor = Color.FromArgb(209, 213, 219);
+            btnFilterBulanIni.FlatStyle = FlatStyle.Flat;
+            btnFilterBulanIni.Font = new Font("Inter", 9.5F);
+            btnFilterBulanIni.ForeColor = Color.FromArgb(75, 85, 99);
+            btnFilterBulanIni.Location = new Point(133, 348);
+            btnFilterBulanIni.Margin = new Padding(3, 2, 3, 2);
+            btnFilterBulanIni.Name = "btnFilterBulanIni";
+            btnFilterBulanIni.Size = new Size(96, 32);
+            btnFilterBulanIni.TabIndex = 16;
+            btnFilterBulanIni.Text = "Bulan Ini";
+            btnFilterBulanIni.UseVisualStyleBackColor = false;
+            // 
+            // btnFilterSemuaWaktu
+            // 
+            btnFilterSemuaWaktu.BackColor = Color.White;
+            btnFilterSemuaWaktu.Cursor = Cursors.Hand;
+            btnFilterSemuaWaktu.FlatAppearance.BorderColor = Color.FromArgb(209, 213, 219);
+            btnFilterSemuaWaktu.FlatStyle = FlatStyle.Flat;
+            btnFilterSemuaWaktu.Font = new Font("Inter", 9.5F);
+            btnFilterSemuaWaktu.ForeColor = Color.FromArgb(75, 85, 99);
+            btnFilterSemuaWaktu.Location = new Point(237, 348);
+            btnFilterSemuaWaktu.Margin = new Padding(3, 2, 3, 2);
+            btnFilterSemuaWaktu.Name = "btnFilterSemuaWaktu";
+            btnFilterSemuaWaktu.Size = new Size(116, 32);
+            btnFilterSemuaWaktu.TabIndex = 17;
+            btnFilterSemuaWaktu.Text = "Semua Waktu";
+            btnFilterSemuaWaktu.UseVisualStyleBackColor = false;
+            // 
+            // pnlPemisahFilter
+            // 
+            pnlPemisahFilter.BackColor = Color.FromArgb(209, 213, 219);
+            pnlPemisahFilter.Location = new Point(365, 353);
+            pnlPemisahFilter.Name = "pnlPemisahFilter";
+            pnlPemisahFilter.Size = new Size(1, 22);
+            pnlPemisahFilter.TabIndex = 18;
+            // 
             // dtpMulai
             // 
             dtpMulai.CustomFormat = "dd-MM-yyyy";
             dtpMulai.Font = new Font("Inter", 9.5F);
             dtpMulai.Format = DateTimePickerFormat.Custom;
-            dtpMulai.Location = new Point(35, 350);
+            dtpMulai.Location = new Point(378, 350);
             dtpMulai.Margin = new Padding(3, 2, 3, 2);
             dtpMulai.Name = "dtpMulai";
-            dtpMulai.Size = new Size(114, 23);
-            dtpMulai.TabIndex = 15;
+            dtpMulai.Size = new Size(130, 27);
+            dtpMulai.TabIndex = 19;
             // 
             // lblSampai
             // 
             lblSampai.AutoSize = true;
             lblSampai.Font = new Font("Inter", 9F);
             lblSampai.ForeColor = Color.FromArgb(107, 114, 128);
-            lblSampai.Location = new Point(156, 353);
+            lblSampai.Location = new Point(516, 355);
             lblSampai.Name = "lblSampai";
-            lblSampai.Size = new Size(24, 15);
-            lblSampai.TabIndex = 16;
+            lblSampai.Size = new Size(28, 15);
+            lblSampai.TabIndex = 20;
             lblSampai.Text = "s/d";
             // 
             // dtpSelesai
@@ -755,11 +819,11 @@ namespace Sukimart
             dtpSelesai.CustomFormat = "dd-MM-yyyy";
             dtpSelesai.Font = new Font("Inter", 9.5F);
             dtpSelesai.Format = DateTimePickerFormat.Custom;
-            dtpSelesai.Location = new Point(186, 350);
+            dtpSelesai.Location = new Point(548, 350);
             dtpSelesai.Margin = new Padding(3, 2, 3, 2);
             dtpSelesai.Name = "dtpSelesai";
-            dtpSelesai.Size = new Size(114, 23);
-            dtpSelesai.TabIndex = 17;
+            dtpSelesai.Size = new Size(130, 27);
+            dtpSelesai.TabIndex = 21;
             // 
             // btnTerapkanTanggal
             // 
@@ -769,11 +833,11 @@ namespace Sukimart
             btnTerapkanTanggal.FlatStyle = FlatStyle.Flat;
             btnTerapkanTanggal.Font = new Font("Inter", 9.5F, FontStyle.Bold);
             btnTerapkanTanggal.ForeColor = Color.FromArgb(55, 65, 81);
-            btnTerapkanTanggal.Location = new Point(308, 348);
+            btnTerapkanTanggal.Location = new Point(688, 348);
             btnTerapkanTanggal.Margin = new Padding(3, 2, 3, 2);
             btnTerapkanTanggal.Name = "btnTerapkanTanggal";
-            btnTerapkanTanggal.Size = new Size(84, 24);
-            btnTerapkanTanggal.TabIndex = 18;
+            btnTerapkanTanggal.Size = new Size(96, 32);
+            btnTerapkanTanggal.TabIndex = 22;
             btnTerapkanTanggal.Text = "Terapkan";
             btnTerapkanTanggal.UseVisualStyleBackColor = false;
             // 
@@ -1279,6 +1343,10 @@ namespace Sukimart
         private FlowLayoutPanel flpKasir;
         private Button btnSubTransaksi;
         private Button btnSubLaba;
+        private Button btnFilterHariIni;
+        private Button btnFilterBulanIni;
+        private Button btnFilterSemuaWaktu;
+        private Panel pnlPemisahFilter;
         private DateTimePicker dtpMulai;
         private Label lblSampai;
         private DateTimePicker dtpSelesai;

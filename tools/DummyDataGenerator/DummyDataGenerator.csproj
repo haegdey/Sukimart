@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Sukimart">
+      <HintPath>..\..\Sukimart\bin\Debug\net8.0-windows\Sukimart.dll</HintPath>
+    </Reference>
+    <Reference Include="ReaLTaiizor">
+      <HintPath>..\..\Sukimart\bin\Debug\net8.0-windows\ReaLTaiizor.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
